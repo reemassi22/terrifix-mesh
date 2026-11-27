@@ -53,14 +53,6 @@ Stop the stack with `docker compose down`. The model cache stays in the `hf-cach
 
 With the default configuration, the demo client key is **`mesh-demo-7f3a9c`**. It works on a clean clone with no setup.
 
-To use your own keys:
-
-```bash
-python3 -c "import secrets; print('mesh-' + secrets.token_hex(16))"   # generate a key
-cp .env.example .env    # set GATEWAY_API_KEYS=key1,key2 and a different UPSTREAM_API_KEY
-docker compose up -d --wait
-```
-
 - `GATEWAY_API_KEYS`: comma-separated keys accepted from clients. To rotate, add the new key, move clients over, then remove the old one.
 - `UPSTREAM_API_KEY`: the separate key the gateway uses to call vLLM. Clients never see or need it.
 - Key changes take effect after a restart. Changing the upstream key also restarts vLLM, which reloads the model.
@@ -164,7 +156,6 @@ All observed on the real stack, not just in unit tests.
 
 - Multi-tenant features: per-tenant keys, rate limits, usage metering.
 - One model only.
-- TLS: the port is bound to localhost instead.
 - Extra UI features: saved chats, user accounts.
 
 ## With another week
