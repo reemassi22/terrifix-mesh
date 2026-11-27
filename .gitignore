@@ -1,0 +1,11 @@
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+node_modules/
+.venv/
+scripts/ui-test/out/
+# Personal learning / interview-prep notes: not part of the submission.
+TASK*_EXPLANATION.md
+# macOS Finder metadata.
+.DS_Store

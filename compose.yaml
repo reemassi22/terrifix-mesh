@@ -1,0 +1,95 @@
+# Terrifix Mesh — serving stack. One command:  docker compose up -d --wait
+#
+# START ORDER  The gateway starts only after vLLM's healthcheck passes
+#              (depends_on: service_healthy): no race, no retry loop.
+#              `up --wait` returns once a chat request would work end to end.
+# NETWORK      Compose's default private network; services reach each other
+#              by name (http://vllm:8000).
+# PORTS        One published: the gateway on 127.0.0.1:8080. vLLM: none.
+# CONFIGURED   By environment, all with defaults (see .env.example), so a clean
+#              clone needs no .env.
+# HARD-CODED   Image digests, container ports, the 127.0.0.1 bind, the upstream
+#              URL, shm_size, healthcheck timings, the project name.
+#
+# Two credentials, never the same value:
+#   GATEWAY_API_KEYS  - what callers send to the gateway.
+#   UPSTREAM_API_KEY  - what the gateway sends to vLLM; callers never see it.
+# The defaults are DEMO VALUES: override both in .env beyond a local demo.
+
+# Fixed name, so containers/network/volume don't depend on the clone's folder.
+name: terrifix-mesh
+
+services:
+  vllm:
+    # Pinned by tag and digest (a tag can be re-pushed, a digest cannot). CPU build.
+    image: vllm/vllm-openai-cpu:v0.33.0@sha256:87167cf0ec6e1e9607bb1cf9bf618a67d04963236a34bd955ac75b7d31a6edf5
+
+    # Arguments to the image's `vllm serve` entrypoint.
+    command:
+      - "${MODEL_ID:-Qwen/Qwen2.5-0.5B-Instruct}"   # weights to load
+      - "--served-model-name"
+      - "${SERVED_MODEL_NAME:-mesh-small}"          # name exposed by the API
+      - "--host"
+      - "0.0.0.0"
+      - "--port"
+      - "8000"
+      - "--max-model-len"
+      - "${MAX_MODEL_LEN:-4096}"                    # bounds memory per request
+      - "--dtype"
+      - "${DTYPE:-float32}"                         # bf16 never finished warm-up on Apple Silicon in Docker
+      - "--kv-cache-memory-bytes"
+      - "${KV_CACHE_BYTES:-536870912}"              # 512 MiB ≈ 21.8k tokens ≈ 5 full-length requests
+
+    environment:
+      HF_HUB_OFFLINE: "${HF_HUB_OFFLINE:-0}"        # 1 = load weights from the cache only
+      # vLLM rejects /v1 requests without this key. An env var, not --api-key,
+      # so it is not visible in the process list.
+      VLLM_API_KEY: "${UPSTREAM_API_KEY:-mesh-upstream-demo-only-c41e}"
+
+    shm_size: 1gb                                   # vLLM v0.33 won't start with Docker's 64 MiB default
+
+    volumes:
+      - hf-cache:/root/.cache/huggingface           # weights survive restarts; later starts are offline-capable
+
+    # Deliberately no `ports:` — vLLM is reachable only from this network.
+
+    healthcheck:
+      # Ready, not listening: the engine is alive (/health) AND our alias is
+      # served (/v1/models). /v1/models alone stayed 200 briefly after the
+      # engine was killed. $$ makes the container's shell read its own key.
+      test: ["CMD-SHELL", "curl -fsS --max-time 4 http://localhost:8000/health && curl -fsS --max-time 4 -H \"Authorization: Bearer $$VLLM_API_KEY\" http://localhost:8000/v1/models | grep -q '\"${SERVED_MODEL_NAME:-mesh-small}\"'"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 1800s                           # room for a slow first download
+      start_interval: 5s                            # still turns healthy within seconds of ready
+
+    restart: unless-stopped
+
+  gateway:
+    build: ./gateway
+    environment:
+      UPSTREAM_URL: "http://vllm:8000"
+      SERVED_MODEL_NAME: "${SERVED_MODEL_NAME:-mesh-small}"   # same alias as vLLM, defined once
+      UPSTREAM_READ_TIMEOUT: "${UPSTREAM_READ_TIMEOUT:-300}"
+      GATEWAY_API_KEYS: "${GATEWAY_API_KEYS:-mesh-demo-7f3a9c}"
+      UPSTREAM_API_KEY: "${UPSTREAM_API_KEY:-mesh-upstream-demo-only-c41e}"
+    ports:
+      # Loopback only: plain HTTP, so keys must not cross the LAN. Add TLS first.
+      - "127.0.0.1:${GATEWAY_PORT:-8080}:8080"
+    depends_on:
+      vllm:
+        condition: service_healthy                  # wait until the model can answer, not just started
+    healthcheck:
+      # /health is 200 only if vLLM is up and accepts our key. Python because
+      # the slim image has no curl.
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=4)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 2s
+    restart: unless-stopped
+
+volumes:
+  hf-cache:

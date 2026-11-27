@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+tests/
+.pytest_cache/
+requirements-dev.txt
+ui/*.test.mjs

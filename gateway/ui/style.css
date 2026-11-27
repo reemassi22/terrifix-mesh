@@ -1,0 +1,48 @@
+:root {
+  --bg: #f7f7f9; --panel: #ffffff; --text: #1d1d22; --muted: #6b6b76;
+  --border: #dcdce3; --accent: #6b2d8f; --user: #efe6f5; --error: #b3261e; --error-bg: #fdecea;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #16161a; --panel: #1f1f25; --text: #ececf1; --muted: #9a9aa6;
+    --border: #34343d; --accent: #c39be0; --user: #2c2335; --error: #ffb4ab; --error-bg: #3b1c1a;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; height: 100vh; display: flex; flex-direction: column;
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--bg); color: var(--text);
+}
+header, footer { background: var(--panel); border-color: var(--border); padding: 10px 16px; }
+header { border-bottom: 1px solid var(--border); }
+footer { border-top: 1px solid var(--border); }
+h1 { font-size: 17px; margin: 0 0 8px; color: var(--accent); }
+form { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; }
+label { display: flex; flex-direction: column; font-size: 12px; color: var(--muted); }
+input, select, textarea, button {
+  font: inherit; color: var(--text); background: var(--bg);
+  border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px;
+}
+input { width: 18rem; max-width: 100%; }
+textarea { flex: 1; min-width: 12rem; resize: vertical; }
+button { cursor: pointer; background: var(--accent); color: var(--panel); border-color: var(--accent); }
+button[type="button"] { background: transparent; color: var(--accent); }
+button:disabled { opacity: .45; cursor: default; }
+#status, #stats { margin: 6px 0 0; font-size: 12px; color: var(--muted); min-height: 1.2em; }
+#status.error { color: var(--error); }
+main { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.msg {
+  max-width: 48rem; padding: 8px 12px; border-radius: 8px;
+  /* Model output is inserted as plain text, so keep its line breaks. */
+  white-space: pre-wrap; overflow-wrap: anywhere;
+  /* Arabic and other right-to-left text lays out correctly per message. */
+  unicode-bidi: plaintext;
+}
+.user { align-self: flex-end; background: var(--user); }
+.assistant { align-self: flex-start; background: var(--panel); border: 1px solid var(--border); }
+.assistant.streaming::after { content: "▍"; color: var(--accent); animation: blink 1s steps(1) infinite; }
+.note { display: block; margin-top: 6px; font-size: 12px; color: var(--muted); }
+.error-box { align-self: stretch; max-width: none; background: var(--error-bg); color: var(--error); }
+@keyframes blink { 50% { opacity: 0; } }

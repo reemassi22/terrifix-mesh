@@ -1,0 +1,8 @@
+{
+  "name": "terrifix-mesh-ui-test",
+  "private": true,
+  "type": "module",
+  "description": "Real-browser check of the chat UI. playwright-core never downloads browsers; it drives the installed Google Chrome.",
+  "scripts": { "test": "node ui_streaming.mjs" },
+  "dependencies": { "playwright-core": "1.65.0" }
+}

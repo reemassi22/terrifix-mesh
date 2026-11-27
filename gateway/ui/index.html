@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Terrifix Mesh Chat</title>
+  <!-- Empty icon: stops the browser requesting /favicon.ico (a 404). -->
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/ui/style.css">
+  <!-- A module: lets app.js import sse.js. No inline script, so the
+       Content-Security-Policy does not need 'unsafe-inline'. -->
+  <script type="module" src="/ui/app.js"></script>
+</head>
+<body>
+  <header>
+    <h1>Terrifix Mesh</h1>
+    <form id="connect" autocomplete="off">
+      <label>API key
+        <input id="key" type="password" placeholder="mesh-…" spellcheck="false" required>
+      </label>
+      <button type="submit">Connect</button>
+      <label>Model
+        <select id="model" disabled></select>
+      </label>
+    </form>
+    <p id="status" role="status">Enter your API key to start.</p>
+  </header>
+
+  <main id="log" aria-live="polite"></main>
+
+  <footer>
+    <form id="composer">
+      <textarea id="prompt" rows="2" placeholder="Ask something… (Enter to send, Shift+Enter for a new line)" disabled></textarea>
+      <button id="send" type="submit" disabled>Send</button>
+      <button id="stop" type="button" hidden>Stop</button>
+      <button id="clear" type="button" disabled title="Forget this conversation and start a new one">New conversation</button>
+    </form>
+    <p id="stats"></p>
+  </footer>
+</body>
+</html>
